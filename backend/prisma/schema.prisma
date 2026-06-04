@@ -1,0 +1,329 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model carousel_products {
+  id                     Int                      @id @default(autoincrement()) @db.UnsignedInt
+  name                   String                   @db.VarChar(255)
+  price                  Decimal                  @db.Decimal(10, 2)
+  description            String?                  @db.Text
+  category_id            Int?                     @db.UnsignedInt
+  main_image_path        String                   @db.VarChar(255)
+  thumbnails             String?                  @db.Text
+  created_at             DateTime                 @default(now()) @db.Timestamp(0)
+  updated_at             DateTime                 @default(now()) @db.Timestamp(0)
+  specifications         String?                  @db.Text
+  fill_color             String                   @default("#FFFFFF") @db.VarChar(7)
+  promo_text             String?                  @db.Text
+  stock_quantity         Int?                     @default(0)
+  views                  Int?                     @default(0)
+  categories             categories?              @relation(fields: [category_id], references: [id], onUpdate: NoAction, map: "carousel_products_ibfk_1")
+  product_gallery_images product_gallery_images[]
+
+  @@index([category_id], map: "category_id")
+}
+
+model categories {
+  id                Int                 @id @default(autoincrement()) @db.UnsignedInt
+  name              String              @db.VarChar(255)
+  carousel_products carousel_products[]
+  featured_products featured_products[]
+}
+
+model cwg_admin_direct_messages {
+  id          Int       @id @default(autoincrement())
+  sender_id   Int
+  receiver_id Int
+  message     String?   @db.Text
+  image_path  String?   @db.VarChar(255)
+  audio_path  String?   @db.VarChar(255)
+  is_read     Boolean?  @default(false)
+  created_at  DateTime? @default(now()) @db.Timestamp(0)
+}
+
+model cwg_admin_group_messages {
+  id         Int      @id @default(autoincrement())
+  group_id   Int
+  admin_id   Int
+  message    String?  @db.Text
+  image_path String?  @db.VarChar(255)
+  audio_path String?  @db.VarChar(255)
+  created_at DateTime @default(now()) @db.Timestamp(0)
+}
+
+model cwg_chat_group_members {
+  id        Int      @id @default(autoincrement())
+  group_id  Int
+  admin_id  Int
+  joined_at DateTime @default(now()) @db.Timestamp(0)
+}
+
+model cwg_chat_groups {
+  id         Int      @id @default(autoincrement())
+  name       String   @db.VarChar(100)
+  created_by Int
+  created_at DateTime @default(now()) @db.Timestamp(0)
+  image_path String?  @db.VarChar(255)
+}
+
+model cwg_chat_messages {
+  id         Int                      @id @default(autoincrement())
+  user_id    Int
+  message    String                   @db.Text
+  sender     cwg_chat_messages_sender @default(user)
+  admin_id   Int?
+  created_at DateTime?                @default(now()) @db.Timestamp(0)
+  image_path String?                  @db.VarChar(255)
+  audio_path String?                  @db.VarChar(255)
+  is_read    Boolean?                 @default(false)
+}
+
+model cwg_chat_users {
+  id         Int       @id @default(autoincrement())
+  name       String    @db.VarChar(100)
+  created_at DateTime? @default(now()) @db.Timestamp(0)
+  phone      String?   @db.VarChar(50)
+  folder_id  Int?      @default(0)
+  is_deleted Int?      @default(0) @db.TinyInt
+}
+
+model cwg_friendships {
+  id           Int                     @id @default(autoincrement())
+  requester_id Int
+  receiver_id  Int
+  status       cwg_friendships_status? @default(pending)
+  created_at   DateTime?               @default(now()) @db.Timestamp(0)
+
+  @@unique([requester_id, receiver_id], map: "unique_friendship")
+}
+
+model cwg_user_messages {
+  id          Int       @id @default(autoincrement())
+  sender_id   Int
+  receiver_id Int
+  message     String?   @db.Text
+  image_path  String?   @db.VarChar(255)
+  audio_path  String?   @db.VarChar(255)
+  is_read     Boolean?  @default(false)
+  created_at  DateTime? @default(now()) @db.Timestamp(0)
+}
+
+model featured_products {
+  id                 Int                  @id @default(autoincrement()) @db.UnsignedInt
+  name               String               @db.VarChar(255)
+  price              Decimal              @db.Decimal(10, 2)
+  description        String?              @db.Text
+  specs_details      String?              @db.Text
+  key_specifications String?              @db.Text
+  category_id        Int?                 @db.UnsignedInt
+  main_image_path    String?              @db.VarChar(255)
+  thumbnails         String?              @db.Text
+  created_at         DateTime             @default(now()) @db.Timestamp(0)
+  updated_at         DateTime             @default(now()) @db.Timestamp(0)
+  fill_color         String               @default("#FFFFFF") @db.VarChar(25)
+  is_active          Boolean              @default(true)
+  promo_text         String?              @db.Text
+  stock_quantity     Int                  @default(0)
+  views              Int?                 @default(0)
+  categories         categories?          @relation(fields: [category_id], references: [id], map: "fk_product_category")
+  product_specs      product_specs[]
+  product_thumbnails product_thumbnails[]
+
+  @@index([category_id], map: "fk_product_category")
+}
+
+model folders {
+  id         Int       @id @default(autoincrement())
+  name       String    @db.VarChar(50)
+  created_at DateTime? @default(now()) @db.Timestamp(0)
+}
+
+model order_items {
+  id           Int     @id @default(autoincrement())
+  order_id     Int
+  product_name String  @db.VarChar(255)
+  quantity     Int
+  price        Decimal @db.Decimal(10, 2)
+  orders       orders  @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_order_items_orders")
+
+  @@index([order_id], map: "order_id")
+}
+
+model orders {
+  id               Int           @id @default(autoincrement())
+  order_number     String        @unique(map: "order_number") @db.VarChar(50)
+  customer_name    String        @db.VarChar(100)
+  customer_phone   String?       @db.VarChar(20)
+  customer_address String?       @db.Text
+  total_amount     Decimal       @db.Decimal(10, 2)
+  payment_method   String?       @default("Cash") @db.VarChar(50)
+  payment_receipt  String?       @db.VarChar(255)
+  order_date       DateTime?     @default(now()) @db.DateTime(0)
+  order_items      order_items[]
+}
+
+model partners {
+  id         Int       @id @default(autoincrement())
+  name       String    @db.VarChar(255)
+  logo_image String    @db.VarChar(255)
+  status     String    @default("inactive") @db.VarChar(20)
+  created_at DateTime? @default(now()) @db.Timestamp(0)
+}
+
+model product_gallery_images {
+  id                Int               @id @default(autoincrement()) @db.UnsignedInt
+  product_id        Int               @db.UnsignedInt
+  image_path        String            @db.VarChar(255)
+  carousel_products carousel_products @relation(fields: [product_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "product_gallery_images_ibfk_1")
+
+  @@index([product_id], map: "product_id")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model product_specs {
+  id                Int               @id @default(autoincrement()) @db.UnsignedInt
+  product_id        Int               @db.UnsignedInt
+  spec_key          String            @db.VarChar(100)
+  spec_value        String            @db.VarChar(255)
+  featured_products featured_products @relation(fields: [product_id], references: [id], onDelete: Cascade, map: "fk_product_specs_product")
+
+  @@index([product_id], map: "idx_product_specs_product_id")
+}
+
+model product_thumbnails {
+  id                Int               @id @default(autoincrement()) @db.UnsignedInt
+  product_id        Int               @db.UnsignedInt
+  image_path        String            @db.VarChar(255)
+  featured_products featured_products @relation(fields: [product_id], references: [id], onDelete: Cascade, map: "fk_product_thumbnails_product")
+
+  @@index([product_id], map: "idx_product_thumbnails_product_id")
+}
+
+model products {
+  id        Int     @id @default(autoincrement())
+  name      String  @db.VarChar(255)
+  price     Decimal @db.Decimal(10, 2)
+  image_url String  @db.VarChar(255)
+  views     Int?    @default(0)
+}
+
+model promotions {
+  id          Int       @id @default(autoincrement())
+  title       String    @db.VarChar(255)
+  price       String?   @db.VarChar(50)
+  subtitle    String    @db.VarChar(255)
+  description String?   @db.Text
+  image       String    @db.VarChar(255)
+  link        String?   @default("https://t.me/cwgmarketing") @db.VarChar(255)
+  created_at  DateTime? @default(now()) @db.Timestamp(0)
+  status      Boolean?  @default(true)
+}
+
+model site_settings {
+  id            Int    @id @default(autoincrement())
+  setting_key   String @unique(map: "setting_key") @db.VarChar(50)
+  setting_value String @db.Text
+}
+
+model slides {
+  id         Int       @id @default(autoincrement())
+  title      String    @db.VarChar(255)
+  subtitle   String?   @db.VarChar(255)
+  image_path String    @db.VarChar(255)
+  link_url   String?   @default("#") @db.VarChar(255)
+  is_active  Boolean   @default(true)
+  created_at DateTime? @default(now()) @db.Timestamp(0)
+  updated_at DateTime? @default(now()) @db.Timestamp(0)
+}
+
+model special_offer_gallery {
+  id             Int            @id @default(autoincrement())
+  offer_id       Int
+  image_url      String         @db.VarChar(255)
+  created_at     DateTime?      @default(now()) @db.Timestamp(0)
+  special_offers special_offers @relation(fields: [offer_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "special_offer_gallery_ibfk_1")
+
+  @@index([offer_id], map: "offer_id")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model special_offers {
+  id                    Int                     @id @default(autoincrement())
+  name                  String                  @db.VarChar(255)
+  description           String                  @db.Text
+  promo_text            String?                 @db.Text
+  key_specs             String?                 @db.Text
+  full_specs            String?                 @db.Text
+  image_url             String                  @db.VarChar(255)
+  original_price        Decimal                 @db.Decimal(10, 2)
+  offer_price           Decimal                 @db.Decimal(10, 2)
+  discount_tag          String?                 @db.VarChar(50)
+  category              String                  @db.VarChar(100)
+  status                Boolean                 @default(true)
+  created_at            DateTime                @default(now()) @db.Timestamp(0)
+  slug                  String?                 @db.VarChar(255)
+  special_offer_gallery special_offer_gallery[]
+
+  @@index([slug], map: "slug")
+}
+
+model users {
+  id                 Int             @id @default(autoincrement())
+  username           String          @unique(map: "username") @db.VarChar(50)
+  full_name          String          @db.VarChar(255)
+  gender             users_gender
+  position           String          @db.VarChar(100)
+  email              String          @unique(map: "email") @db.VarChar(255)
+  password           String          @db.VarChar(255)
+  start_date         DateTime        @db.Date
+  user_type          users_user_type
+  profile_photo_path String?         @db.VarChar(255)
+  password_hash      String          @db.VarChar(255)
+  created_at         DateTime        @default(now()) @db.Timestamp(0)
+  folder_id          Int?            @default(0)
+  is_deleted         Int?            @default(0) @db.TinyInt
+  remember_token     String?         @db.VarChar(255)
+  fcm_token          String?         @db.Text
+}
+
+enum cwg_chat_messages_sender {
+  user
+  admin
+  bot
+}
+
+enum cwg_friendships_status {
+  pending
+  accepted
+  blocked
+}
+
+enum users_gender {
+  Male
+  Female
+  Other
+}
+
+enum users_user_type {
+  Admin
+  Super_Admin @map("Super Admin")
+  Editor
+}
+
+model Node {
+  id       String @id
+  type     String
+  position Json
+  data     Json
+}
+
+model Edge {
+  id       String @id
+  source   String
+  target   String
+}
